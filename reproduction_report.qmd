@@ -15,5 +15,49 @@ execute:
 本项目旨在利用 R 语言（deSolve 包）对文献中描述的不对称电吸附除硼系统的动力学过程进行数值求解与重现。
 
 ```{r}
-# 测试环境是否联通
-print("环境初始化完成，准备载入除硼动力学常数。")
+# 1. 加载所需的包
+library(deSolve)
+library(tidyverse)
+
+# 2. 提取模型参数 (文献 Table 1)
+parameters <- c(
+  k3 = 0.419,  
+  k4 = 0.314,  
+  G_total = 1e-3 
+)
+
+# 3. 建立常微分方程组 (ODE) 模型
+physical_adsorption_model <- function(t, state, parameters) {
+  with(as.list(c(state, parameters)), {
+    G_free <- G_total - G_H3BO3 - G_BOH4
+    dH3BO3_dt <- -k3 * G_free * H3BO3
+    dG_H3BO3_dt <- k3 * G_free * H3BO3
+    dBOH4_dt <- -k4 * G_free * BOH4
+    dG_BOH4_dt <- k4 * G_free * BOH4
+    list(c(dH3BO3_dt, dG_H3BO3_dt, dBOH4_dt, dG_BOH4_dt))
+  })
+}
+
+# 4. 设定初始状态与时间序列
+initial_state <- c(
+  H3BO3 = 4.16e-4, 
+  G_H3BO3 = 0,     
+  BOH4 = 0,        
+  G_BOH4 = 0       
+)
+times <- seq(0, 1800, by = 10) 
+
+# 5. 运行 deSolve 求解
+out <- ode(y = initial_state, times = times, func = physical_adsorption_model, parms = parameters)
+out_df <- as.data.frame(out)
+
+# 6. 使用 ggplot2 可视化
+ggplot(out_df, aes(x = time / 60, y = H3BO3 / 4.16e-4)) + 
+  geom_line(color = "#0072B2", linewidth = 1) +
+  labs(
+    title = "前30分钟物理吸附阶段：硼酸浓度变化模拟",
+    x = "时间 Elapsed time (min)",
+    y = "相对浓度 C/C0"
+  ) +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
