@@ -1,0 +1,19 @@
+---
+title: "EST-2022 反渗透电吸附除硼论文复现"
+author: "Fang Likun"
+date: "2026-05-27"
+format:
+  html:
+    toc: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+## 1. 项目背景与复现目标
+本项目旨在利用 R 语言（deSolve 包）对文献中描述的不对称电吸附除硼系统的动力学过程进行数值求解与重现。
+
+```{r}
+# 测试环境是否联通
+print("环境初始化完成，准备载入除硼动力学常数。")
